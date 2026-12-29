@@ -9,8 +9,8 @@ Test Tags    integration    network    external
 
 *** Test Cases ***
 Validar comunicação HTTP na busca de produtos
-    Dado que os produtos estão disponíveis para buscar    hammer
-    ${response}=    Quando realizo a busca e capturo sua resposta    hammer
-    Então Validar status HTTP da busca    ${response}    200
-    E a interface deve corresponder às quantidades da resposta
+    Dado que os produtos estão disponíveis e o campo de busca contém    hammer
+    ${response}=    Quando realizo a busca por    hammer
+    Então o status HTTP da resposta deve ser    200    ${response}
+    E a interface deve apresentar a busca e as quantidades retornadas pela API
     ...    ${response}    Searched for: hammer    hammer
