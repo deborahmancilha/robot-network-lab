@@ -2,9 +2,13 @@
 
 # Robot Network Lab
 
-**Engenharia de automação web com foco em comunicação HTTP, interceptação de rede e comportamento da interface.**
+**Laboratório de engenharia de qualidade com Robot Framework e Playwright, focado em interceptação de rede, HTTP mocking, validação da integração entre API e interface e testes de resiliência de aplicações web.**
 
-`Robot Framework` · `Browser / Playwright` · `Python` · `Quality Engineering`
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Robot Framework 7.5.1](https://img.shields.io/badge/Robot_Framework-7.5.1-00C0B5?logo=robotframework&logoColor=white)](https://robotframework.org/)
+[![Browser 21.1.1](https://img.shields.io/badge/Browser-21.1.1-2EAD33)](https://pypi.org/project/robotframework-browser/21.1.1/)
+[![Node.js 22](https://img.shields.io/badge/Node.js-22-5FA04E?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+![Quality Engineering](https://img.shields.io/badge/Quality-Engineering-6F42C1)
 
 ## Sobre o projeto
 
