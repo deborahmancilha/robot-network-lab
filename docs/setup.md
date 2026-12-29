@@ -194,7 +194,9 @@ As variáveis declaradas nos resources fornecem padrões para as suítes que os 
 python -m robot --variable HEADLESS:True --variable BROWSER:chromium --outputdir results/headless tests
 ```
 
-`BASE_URL` também pode ser sobrescrita pela CLI. `API_BASE_URL` está centralizada para uso futuro, mas ainda não altera os endpoints literais dos matchers ou do mock nesta etapa. Alterar somente a URL da aplicação não redireciona o contrato de rede para outra API.
+`BASE_URL` e `API_BASE_URL` também podem ser sobrescritas pela CLI. O resource `resources/network/search_network.resource` constrói o endpoint adicionando `/products/search` à base da API, após remover barras finais. Esse endpoint é utilizado tanto na observação quanto no mock. A configuração da API define o endereço esperado pelo teste; não altera o endereço que o frontend utiliza. Ao apontar para outro ambiente, aplicação e API precisam estar alinhadas.
+
+A camada de rede recebe o termo de busca e serializa URL, método `QUERY` e termo com `json.dumps` antes de construir a arrow function de observação. A interceptação utiliza o matcher de URL da Browser, separadamente. Promises, respostas e IDs de regra são retornados explicitamente, sem estado global mutável. O mock existente permanece limitado a uma ocorrência na Page; seu encerramento também é garantido pelo fechamento da Page no teardown. As expectativas de status, total e quantidade permanecem definidas nos cenários.
 
 A extração das configurações e do ciclo de vida foi validada no Windows com os três testes individualmente e em conjunto. A execução conjunta passou nos modos visível e headless, com código de saída `0`, setups e teardowns aprovados e aplicação do mock confirmada pelo log da Browser. Os passos funcionais e seus argumentos foram comparados com `results/refactor_reference/output.xml`, preservando assertions e sincronização. Os novos artefatos estão em `results/refactor_stage_2`; os resultados anteriores foram preservados. Os imports utilizam caminhos relativos, mas a execução em Linux ainda não foi verificada.
 

@@ -1,6 +1,7 @@
 *** Settings ***
 Resource    ../resources/common/browser.resource
 Resource    ../resources/pages/search_page.resource
+Resource    ../resources/network/search_network.resource
 Test Setup    Preparar navegador para o teste    ${BASE_URL}
 Test Teardown    Encerrar recursos do navegador
 
@@ -11,23 +12,16 @@ ${EMPTY_SEARCH_FIXTURE}    ${CURDIR}/../fixtures/empty_search.json
 Validar estado vazio da busca com resposta simulada
     Aguardar carregamento inicial dos produtos
     Preencher campo de busca    hammer
-    Mock Responses
-    ...    https://api.practicesoftwaretesting.com/products/search
-    ...    status=200
-    ...    path=${EMPTY_SEARCH_FIXTURE}
-    ...    times=1
-    ...    on=Page
-    ${promise}=    Promise To    Wait For Response
-    ...    matcher=response => response.url() === 'https://api.practicesoftwaretesting.com/products/search' && response.request().method() === 'QUERY' && response.request().postDataJSON()?.q === 'hammer'
-    ...    timeout=15s
+    ${rule_id}=    Configurar resposta simulada da busca    ${EMPTY_SEARCH_FIXTURE}
+    ...    status=200    times=1    on=Page
+    ${promise}=    Registrar espera pela resposta de busca    hammer
 
     Submeter busca
 
-    ${response}=    Wait For    ${promise}
-    Should Be Equal As Integers    ${response.status}    200
-    Should Be Equal As Integers    ${response.body}[total]    0
-
-    ${page_count}=    Get Length    ${response.body}[data]
+    ${response}=    Aguardar resposta de busca    ${promise}
+    Validar status HTTP da busca    ${response}    200
+    ${api_total}    ${page_count}=    Obter quantidades da resposta de busca    ${response}
+    Should Be Equal As Integers    ${api_total}    0
     Should Be Equal As Integers    ${page_count}    0
 
     Validar título da busca    Searched for: hammer
