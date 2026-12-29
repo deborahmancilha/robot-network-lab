@@ -34,7 +34,7 @@ O [requirements.txt](../requirements.txt) é a fonte principal das dependências
 
 Foram verificados a criação da `.venv`, a ativação e a desativação, a ativação em nova sessão independente do PowerShell, a associação do interpretador e do pip e as versões instaladas de Robot Framework e Browser. O comando `pip check` não identificou inconsistências nos requisitos dos pacotes Python instalados.
 
-O smoke test em `tests/smoke.robot` passou, conforme o registro em `results/smoke/output.xml`: criação do Chromium em modo visível, criação de Context e Page, assertion da URL `about:blank` e fechamento do Browser no Test Teardown. Isso comprova o funcionamento básico da integração entre Browser, Node.js e Chromium no ambiente de referência. Não valida acesso a aplicações externas, tráfego de rede, API mocking ou resiliência.
+O smoke test em `tests/smoke/browser_smoke.robot` passou, conforme o registro em `results/smoke/output.xml`: criação do Chromium em modo visível, criação de Context e Page, assertion da URL `about:blank` e fechamento do Browser no Test Teardown. Isso comprova o funcionamento básico da integração entre Browser, Node.js e Chromium no ambiente de referência. Não valida acesso a aplicações externas, tráfego de rede, API mocking ou resiliência.
 
 O Libdoc da Browser 21.1.1 confirmou a disponibilidade de `Wait For Request`, `Wait For Response`, `Mock Responses`, `Modify Responses`, `Abort Requests`, `Set Offline`, `Send API Request`, `Remove Route Rule` e `Remove All Route Rules`. A consulta confirma a presença e as assinaturas das keywords, sem validar seu comportamento em execução.
 
@@ -136,7 +136,7 @@ Essa verificação cobre os requisitos declarados dos pacotes Python. Não verif
 Com a `.venv` ativada, execute:
 
 ```powershell
-python -m robot --outputdir results/smoke tests/smoke.robot
+python -m robot --outputdir results/smoke tests/smoke/browser_smoke.robot
 ```
 
 **Resultado esperado:** um teste aprovado, nenhum reprovado e saída do processo com código `0`. O teste abre o Chromium em modo visível (`headless=${False}`), cria um Context e uma Page, verifica a igualdade da URL com `about:blank` e fecha o Browser pelo Test Teardown. O fechamento inclui os contexts e pages associados.
@@ -181,6 +181,36 @@ python -m robot.libdoc Browser show "Mock Responses"
 ```
 
 ## Rotina de desenvolvimento
+
+### Executar suítes e selecionar por tags
+
+Com a `.venv` ativada, execute na raiz do repositório:
+
+```powershell
+python -m robot --outputdir results/all tests
+python -m robot --outputdir results/smoke tests/smoke/browser_smoke.robot
+python -m robot --outputdir results/network_baseline tests/network/network_baseline.robot
+python -m robot --outputdir results/network_mocking tests/network/network_mocking.robot
+```
+
+As suítes de rede utilizam `Language: pt-BR` e os prefixos BDD nativos; o smoke mantém o estilo procedural. A resposta capturada é retornada ao cenário como variável local. As Step Keywords em `resources/steps/search_steps.resource` compõem Page Object e operações de rede, sem armazenar estado entre steps.
+
+| Seleção | Cenários executados |
+| --- | --- |
+| `smoke` | Browser Smoke. |
+| `integration` | Network Baseline. |
+| `mocking` | Network Mocking. |
+| `network` | Network Baseline e Network Mocking. |
+| `external` | Network Baseline e Network Mocking, ambos dependentes da aplicação pública. |
+
+```powershell
+python -m robot --include smoke --outputdir results/tags/smoke tests
+python -m robot --include integration --outputdir results/tags/integration tests
+python -m robot --include mocking --outputdir results/tags/mocking tests
+python -m robot --include network --outputdir results/tags/network tests
+```
+
+O smoke abre somente `about:blank`. No mocking, a interceptação cobre apenas a requisição de busca; a classificação `external` permanece necessária. Não há cenários classificados como `resilience`.
 
 ### Configurações compartilhadas
 

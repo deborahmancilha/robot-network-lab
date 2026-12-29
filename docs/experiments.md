@@ -6,7 +6,7 @@ Este documento registra o escopo, as estratégias e as evidências dos experimen
 
 ### Objetivo e escopo
 
-Validar a comunicação HTTP de uma busca por `hammer` na Toolshop e a consistência entre a resposta da API e a interface. O cenário está implementado em [tests/network_baseline.robot](../tests/network_baseline.robot).
+Validar a comunicação HTTP de uma busca por `hammer` na Toolshop e a consistência entre a resposta da API e a interface. O cenário está implementado em [tests/network/network_baseline.robot](../tests/network/network_baseline.robot).
 
 O fluxo abre o Chromium em modo visível, cria um Context e uma Page, acessa `https://practicesoftwaretesting.com/`, aguarda o primeiro produto ficar visível, preenche o campo de busca e aciona o botão de pesquisa. O Test Teardown executa `Close Browser`, encerrando também os contexts e pages associados.
 
@@ -62,7 +62,7 @@ Com o ambiente configurado, execute na raiz do repositório, no PowerShell:
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
-python -m robot --outputdir results/network_baseline tests/network_baseline.robot
+python -m robot --outputdir results/network_baseline tests/network/network_baseline.robot
 $LASTEXITCODE
 ```
 
