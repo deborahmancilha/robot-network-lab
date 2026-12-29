@@ -1,24 +1,151 @@
-![Projeto em desenvolvimento](assets/wip.webp)
+![Work In Progress](assets/wip.webp)
 
 # Robot Network Lab
 
-Projeto de estudo e portfólio em engenharia de automação web avançada com Robot Framework Browser. O objetivo é explorar network interception, API mocking, sincronização, injeção controlada de falhas e resiliência de interfaces web por meio de cenários incrementais e reproduzíveis.
+**Engenharia de automação web com foco em comunicação HTTP, interceptação de rede e comportamento da interface.**
 
-## Stack proposta
+`Robot Framework` · `Browser / Playwright` · `Python` · `Quality Engineering`
 
-- Python 3.12.
-- Robot Framework 7.5.1.
-- Robot Framework Browser 21.1.1, com instalação tradicional e integração com Playwright.
-- Node.js 22 e npm.
+## Sobre o projeto
 
-## Status
+Robot Network Lab é um laboratório autoral de engenharia de qualidade dedicado à análise da comunicação entre frontend e API em aplicações web.
 
-O ambiente virtual `.venv` foi validado com Python 3.12.10 no Windows PowerShell. Robot Framework 7.5.1 e Browser 21.1.1 estão instalados. O smoke test do Chromium e o CT01 de Network Baseline foram aprovados. O CT01 verifica a resposta HTTP da busca de produtos e sua consistência com a interface. API mocking, injeção de falhas e testes de resiliência ainda não foram implementados.
+O status HTTP 200 indica que a requisição foi bem-sucedida segundo a resposta recebida. A integridade dos dados e sua apresentação na interface exigem verificações adicionais.
 
-Consulte o [guia de preparação do ambiente](docs/setup.md) para os procedimentos validados e as etapas pendentes.
+O projeto utiliza a aplicação [Toolshop](https://practicesoftwaretesting.com/) como sistema sob teste e combina observação de requisições reais, respostas HTTP simuladas e assertions de interface. A sincronização orientada a eventos permite correlacionar a ação do usuário à resposta correspondente.
 
-Os [experimentos técnicos](docs/experiments.md) registram os cenários implementados, suas estratégias, resultados e limitações.
+### Diferenciais técnicos
 
-## Convenções
+- **Network observation:** identificação de respostas por URL, método HTTP `QUERY` e payload da requisição.
+- **HTTP mocking:** controle da resposta de um endpoint por meio de fixtures JSON e regras de interceptação com escopo e duração definidos.
+- **Sincronização assíncrona:** registro da espera antes da ação que dispara a requisição, utilizando promises.
+- **Consistência API/UI:** validação do total de resultados e da quantidade de produtos efetivamente renderizados na página.
+- **Arquitetura modular:** separação entre Page Object, operações de rede, Step Keywords e cenários BDD.
 
-A documentação é escrita em português brasileiro. Termos técnicos consagrados e nomes de arquivos, diretórios, funções, variáveis e keywords autorais são mantidos em inglês. Nomes e descrições dos casos de teste podem ser escritos em português.
+## Experimentos e estratégia de testes
+
+| Suíte | Condição de execução | Verificações |
+| :--- | :--- | :--- |
+| Browser Smoke | Ambiente de automação isolado da aplicação | Inicialização do Chromium, criação de contexto e página, URL `about:blank`. |
+| Network Baseline | API real | Status HTTP, correspondência da requisição e consistência entre dados da resposta e interface. |
+| Network Mocking | Resposta simulada, baseada em fixture | Status HTTP 200, coleção vazia, total igual a zero e ausência de produtos renderizados. |
+
+O experimento de mocking utiliza o termo `hammer` e fornece uma resposta vazia à interface, permitindo exercitar o estado sem resultados sob uma condição controlada.
+
+**Referência de validação local:** 3 testes aprovados, 0 falhas, código de saída 0 e todos os setups e teardowns aprovados na execução conjunta ao final da refatoração.
+
+A aplicação efetiva da regra de interceptação também foi confirmada no log da Browser. A estratégia, os procedimentos e os limites dessas evidências estão documentados em [Estratégia de testes](docs/test-strategy.md) e [Experimentos](docs/experiments.md).
+
+## Arquitetura
+
+A solução utiliza arquivos de recurso do Robot Framework para modularizar responsabilidades, mantendo configurações compartilhadas, dados de teste separados e retornos explícitos entre keywords.
+
+![Fluxograma da arquitetura do Robot Network Lab](assets/fluxo1.png)
+
+| Camada | Responsabilidade |
+| :--- | :--- |
+| Test Scenarios | Precondições, ações e expectativas de cada teste. |
+| Step Keywords | Orquestração dos comportamentos expressos em BDD. |
+| Page Objects | Encapsulamento de seletores e operações de interface. |
+| Network Layer | Matchers HTTP, sincronização, interceptação e validação de respostas. |
+| Browser Lifecycle | Inicialização, isolamento e encerramento dos recursos do navegador. |
+
+[Conheça a arquitetura completa e o fluxo de interceptação](docs/architecture.md).
+
+<details>
+<summary>Estrutura do repositório</summary>
+
+```text
+robot-network-lab/
+├── assets/
+│   └── wip.webp
+├── config/
+│   └── settings.resource
+├── docs/
+│   ├── architecture.md
+│   ├── experiments.md
+│   ├── setup.md
+│   └── test-strategy.md
+├── fixtures/
+│   └── empty_search.json
+├── resources/
+│   ├── common/browser.resource
+│   ├── network/search_network.resource
+│   ├── pages/search_page.resource
+│   └── steps/search_steps.resource
+├── tests/
+│   ├── network/
+│   │   ├── network_baseline.robot
+│   │   └── network_mocking.robot
+│   └── smoke/browser_smoke.robot
+├── results/                  # artefatos locais, ignorados pelo Git
+├── requirements.txt
+└── README.md
+```
+
+</details>
+
+## Stack tecnológica
+
+| Tecnologia | Versão de referência | Aplicação |
+| :--- | :--- | :--- |
+| Python | 3.12 | Ambiente de execução e suporte à automação |
+| Robot Framework | 7.5.1 | Suítes, keywords, assertions e BDD |
+| Browser Library (Playwright) | 21.1.1 | Automação web e interceptação HTTP |
+| Node.js e npm | Node.js 22 | Runtime da camada Playwright |
+| Chromium | Gerenciado pela Browser | Navegador de execução |
+
+## Executar localmente
+
+**Ambiente validado:** Windows, PowerShell e Chromium.
+
+Com Python 3.12 e Node.js 22 instalados, execute os comandos a partir da raiz do repositório:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m Browser.entry init chromium
+python -m robot --outputdir results/all tests
+```
+
+### Seleção por tags
+
+| Tag | Escopo |
+| :--- | :--- |
+| `smoke` | Diagnóstico do ambiente de automação |
+| `integration` | Integração real entre frontend e API |
+| `mocking` | Resposta HTTP simulada |
+| `network` | Experimentos com comunicação HTTP |
+| `external` | Cenários dependentes da aplicação pública |
+
+Exemplo de execução seletiva em modo headless:
+
+```powershell
+python -m robot --include mocking --variable HEADLESS:True --outputdir results/mocking tests
+```
+
+Os resultados são gerados localmente em `results/`, incluindo relatório, log detalhado e artefatos da Browser.
+
+Consulte o [guia de configuração e execução](docs/setup.md) para conhecer os pré-requisitos, as opções de CLI, os artefatos e as ocorrências conhecidas.
+
+## Roadmap
+
+- [x] Investigação de requisições HTTP e Network Baseline
+- [x] Interceptação de rede e mocking com fixtures
+- [x] Arquitetura modular com BDD nativo
+- [ ] Fault Injection com respostas de erro HTTP
+- [ ] Testes de latência, falhas de conexão e recuperação
+- [ ] Ambiente de aplicação controlado com Docker
+- [ ] Integração contínua e avaliação de execução paralela
+
+**Escopo atual:** uma página de busca, com dependência da aplicação pública nos testes de rede. O mocking controla a resposta do endpoint interceptado; os demais recursos continuam externos. A execução em Linux permanece pendente de validação.
+
+## Documentação técnica
+
+| Documento | Conteúdo |
+| :--- | :--- |
+| [Configuração e execução](docs/setup.md) | Pré-requisitos, instalação, parâmetros, comandos e diagnóstico. |
+| [Arquitetura](docs/architecture.md) | Camadas, dependências, escopos e sequência de interceptação. |
+| [Estratégia de testes](docs/test-strategy.md) | Cobertura, classificação, dados, isolamento e critérios de aprovação. |
+| [Experimentos](docs/experiments.md) | Condições, procedimentos, verificações, evidências e limitações. |
