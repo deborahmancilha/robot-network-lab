@@ -1,10 +1,8 @@
 *** Settings ***
-Library    Browser
-Test Teardown    Close Browser
+Resource    ../resources/common/browser.resource
+Test Setup    Preparar navegador para o teste    about:blank
+Test Teardown    Encerrar recursos do navegador
 
 *** Test Cases ***
 Validar funcionamento do ambiente web
-    New Browser    chromium    headless=${False}
-    New Context
-    New Page    about:blank
     Get Url    ==    about:blank

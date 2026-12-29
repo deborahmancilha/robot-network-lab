@@ -182,6 +182,22 @@ python -m robot.libdoc Browser show "Mock Responses"
 
 ## Rotina de desenvolvimento
 
+### Configurações compartilhadas
+
+Os padrões estão em `config/settings.resource`: `BASE_URL` (aplicação pública), `API_BASE_URL` (API pública), `BROWSER` (`chromium`) e `HEADLESS` (`${False}`, modo visível). Os testes importam `resources/common/browser.resource`, que importa a biblioteca Browser e as configurações por caminhos relativos ao próprio arquivo. As keywords importadas ficam disponíveis nos testes.
+
+O Test Setup cria um Browser, um Context e uma Page por teste. O Test Teardown fecha explicitamente o Browser e seus recursos associados, inclusive após falha do teste ou do setup. O smoke utiliza `about:blank` explicitamente e não depende das URLs externas.
+
+As variáveis declaradas nos resources fornecem padrões para as suítes que os importam. Argumentos como `${url}` são locais à keyword; não há uso de variáveis globais mutáveis. Valores fornecidos por `--variable` têm precedência sobre os padrões dos arquivos:
+
+```powershell
+python -m robot --variable HEADLESS:True --variable BROWSER:chromium --outputdir results/headless tests
+```
+
+`BASE_URL` também pode ser sobrescrita pela CLI. `API_BASE_URL` está centralizada para uso futuro, mas ainda não altera os endpoints literais dos matchers ou do mock nesta etapa. Alterar somente a URL da aplicação não redireciona o contrato de rede para outra API.
+
+A extração das configurações e do ciclo de vida foi validada no Windows com os três testes individualmente e em conjunto. A execução conjunta passou nos modos visível e headless, com código de saída `0`, setups e teardowns aprovados e aplicação do mock confirmada pelo log da Browser. Os passos funcionais e seus argumentos foram comparados com `results/refactor_reference/output.xml`, preservando assertions e sincronização. Os novos artefatos estão em `results/refactor_stage_2`; os resultados anteriores foram preservados. Os imports utilizam caminhos relativos, mas a execução em Linux ainda não foi verificada.
+
 ### Iniciar uma nova sessão
 
 Abra o PowerShell na raiz do repositório e ative o ambiente:
@@ -209,6 +225,14 @@ A desativação restaura a resolução anterior dos comandos e não exclui a `.v
 | Python ou pip aponta para fora da `.venv` | Ative o ambiente no terminal atual e repita as verificações de interpretador e pip. |
 | `Activate.ps1` bloqueado por política de execução | Consulte a orientação oficial do módulo `venv` e a política aplicável ao ambiente. Essa falha e sua correção não foram reproduzidas neste projeto. |
 | Inicialização da Browser ou smoke test termina com erro | Confira as versões de Node.js e npm e preserve a saída do comando e os artefatos de execução para diagnóstico. |
+
+### Mensagem interna após o fechamento do Browser
+
+Na Browser 21.1.1, foi observada a mensagem `No Browser is open but needed for this operation`, com stack em `setTimeout`, após `closeBrowser` concluir com sucesso. Foram registradas duas ocorrências por suíte, tanto na execução conjunta quanto nas execuções individuais de smoke, baseline e mocking. As consultas posteriores a `getBrowserCatalog` concluíram com sucesso, os testes e teardowns passaram, e a seção de erros do XML do Robot permaneceu vazia.
+
+O código da versão mostra a restauração de configurações no encerramento dos escopos de teste e suíte: [listeners e registro do timeout](https://github.com/MarketSquare/robotframework-browser/blob/v21.1.1/Browser/browser.py), [SettingsStack.end](https://github.com/MarketSquare/robotframework-browser/blob/v21.1.1/Browser/utils/settings_stack.py) e [set_playwright_timeout](https://github.com/MarketSquare/robotframework-browser/blob/v21.1.1/Browser/keywords/browser_control.py). A camada Python trata especificamente a ausência de Browser nessa operação; o evento já registrado no componente Node.js permanece no log. A correspondência das duas mensagens com os dois encerramentos de escopo é sustentada pelo código, sem instrumentação direta dos callbacks.
+
+Não foi observado impacto funcional nas execuções verificadas. A ocorrência não foi classificada como bug oficialmente reconhecido e não motivou alteração do teardown, dos timeouts ou do nível de log. Os registros de investigação estão em `results/lifecycle_review`, quando disponíveis localmente; artefatos de execução não são versionados.
 
 ## Referências oficiais
 
