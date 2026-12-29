@@ -1,0 +1,20 @@
+# Ambiente virtual do projeto
+.venv/
+
+# Caches e bytecode Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Diretórios destinados a resultados de automação
+results/
+reports/
+test-results/
+playwright-report/
+
+# Arquivos padrão de saída do Robot Framework
+output.xml
+log.html
+report.html
