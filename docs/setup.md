@@ -166,7 +166,7 @@ O resultado esperado é `0`. Esse valor pertence ao último comando nativo execu
 
 Os artefatos confirmados em `results/smoke` são `output.xml`, `log.html`, `report.html` e `playwright-log.txt`. O XML registra os resultados; os arquivos HTML permitem consultar o log detalhado e o relatório da execução.
 
-O `.gitignore` contém a regra `results/`, que cobre o diretório e seus artefatos. A confirmação com `git check-ignore` está pendente porque o diretório de trabalho ainda não contém um repositório Git. Regras de ignore não removem arquivos que já estejam versionados.
+O `.gitignore` exclui `results/` e `.venv/`. A correspondência das regras foi confirmada com `git check-ignore` para os quatro artefatos do smoke test e para `.venv/Scripts/python.exe`. A consulta com `git ls-files results .venv` não retornou arquivos versionados nesses diretórios. Regras de ignore não removem arquivos que já estejam versionados.
 
 ### Consultar as keywords pelo Libdoc
 
