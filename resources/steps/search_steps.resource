@@ -46,3 +46,16 @@ a interface deve exibir o título, o resumo e a quantidade esperados
     Validar título da busca    ${expected_title}
     Validar texto da quantidade de resultados    ${expected_text}
     Validar quantidade de produtos renderizados    ${expected_count}
+
+que a busca está configurada para retornar uma falha HTTP
+    [Arguments]    ${fixture_path}    ${status}    ${times}=1    ${on}=Page
+    ${rule_id}=    Configurar resposta simulada da busca
+    ...    ${fixture_path}
+    ...    status=${status}
+    ...    times=${times}
+    ...    on=${on}
+    RETURN    ${rule_id}
+
+a quantidade de produtos renderizados deve ser
+    [Arguments]    ${expected_count}
+    Validar quantidade de produtos renderizados    ${expected_count}
