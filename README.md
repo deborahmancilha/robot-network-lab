@@ -22,6 +22,7 @@ O projeto utiliza a aplicação [Toolshop](https://practicesoftwaretesting.com/)
 
 - **Network observation:** identificação de respostas por URL, método HTTP `QUERY` e payload da requisição.
 - **HTTP mocking:** controle da resposta de um endpoint por meio de fixtures JSON e regras de interceptação com escopo e duração definidos.
+- **Fault Injection HTTP 500:** resposta de erro controlada e verificação da remoção dos produtos anteriores, sem pressupor comunicação adequada do erro ou recuperação.
 - **Sincronização assíncrona:** registro da espera antes da ação que dispara a requisição, utilizando promises.
 - **Consistência API/UI:** validação do total de resultados e da quantidade de produtos efetivamente renderizados na página.
 - **Arquitetura modular:** separação entre Page Object, operações de rede, Step Keywords e cenários BDD.
@@ -33,10 +34,11 @@ O projeto utiliza a aplicação [Toolshop](https://practicesoftwaretesting.com/)
 | Browser Smoke | Ambiente de automação isolado da aplicação | Inicialização do Chromium, criação de contexto e página, URL `about:blank`. |
 | Network Baseline | API real | Status HTTP, correspondência da requisição e consistência entre dados da resposta e interface. |
 | Network Mocking | Resposta simulada, baseada em fixture | Status HTTP 200, coleção vazia, total igual a zero e ausência de produtos renderizados. |
+| Network Resilience | Falha HTTP 500 simulada | Captura do status 500 e remoção dos produtos anteriores. Não verifica comunicação do erro nem recuperação. |
 
 O experimento de mocking utiliza o termo `hammer` e fornece uma resposta vazia à interface, permitindo exercitar o estado sem resultados sob uma condição controlada.
 
-**Referência de validação local:** 3 testes aprovados, 0 falhas, código de saída 0 e todos os setups e teardowns aprovados na execução conjunta ao final da refatoração.
+**Referência atual:** 4 testes aprovados, 0 falhas, código de saída `0` e setups e teardowns aprovados em `results/http500_review/combined`. A referência histórica ao final da refatoração permanece em `results/refactor_stage_6`, com 3 testes aprovados.
 
 A aplicação efetiva da regra de interceptação também foi confirmada no log da Browser. A estratégia, os procedimentos e os limites dessas evidências estão documentados em [Estratégia de testes](docs/test-strategy.md) e [Experimentos](docs/experiments.md).
 
@@ -62,16 +64,19 @@ A solução utiliza arquivos de recurso do Robot Framework para modularizar resp
 ```text
 robot-network-lab/
 ├── assets/
-│   └── wip.webp
+│   ├── wip.webp
+│   └── fluxo1.png
 ├── config/
 │   └── settings.resource
 ├── docs/
 │   ├── architecture.md
 │   ├── experiments.md
+│   ├── findings.md
 │   ├── setup.md
 │   └── test-strategy.md
 ├── fixtures/
-│   └── empty_search.json
+│   ├── empty_search.json
+│   └── internal_server_error.json
 ├── resources/
 │   ├── common/browser.resource
 │   ├── network/search_network.resource
@@ -80,8 +85,10 @@ robot-network-lab/
 ├── tests/
 │   ├── network/
 │   │   ├── network_baseline.robot
-│   │   └── network_mocking.robot
+│   │   ├── network_mocking.robot
+│   │   └── network_resilience.robot
 │   └── smoke/browser_smoke.robot
+├── sandbox/                  # probes locais, ignorados pelo Git
 ├── results/                  # artefatos locais, ignorados pelo Git
 ├── requirements.txt
 └── README.md
@@ -119,7 +126,8 @@ python -m robot --outputdir results/all tests
 | :--- | :--- |
 | `smoke` | Diagnóstico do ambiente de automação |
 | `integration` | Integração real entre frontend e API |
-| `mocking` | Resposta HTTP simulada |
+| `mocking` | Coleção vazia e falha HTTP 500 simuladas |
+| `resilience` | Remoção dos produtos anteriores após HTTP 500 |
 | `network` | Experimentos com comunicação HTTP |
 | `external` | Cenários dependentes da aplicação pública |
 
@@ -138,8 +146,8 @@ Consulte o [guia de configuração e execução](docs/setup.md) para conhecer os
 - [x] Investigação de requisições HTTP e Network Baseline
 - [x] Interceptação de rede e mocking com fixtures
 - [x] Arquitetura modular com BDD nativo
-- [ ] Fault Injection com respostas de erro HTTP
-- [ ] Testes de latência, falhas de conexão e recuperação
+- [x] Fault Injection com HTTP 500 e verificação da remoção dos produtos anteriores
+- [ ] Error Recovery, latência e falhas de conexão
 - [ ] Ambiente de aplicação controlado com Docker
 - [ ] Integração contínua e avaliação de execução paralela
 
@@ -153,3 +161,4 @@ Consulte o [guia de configuração e execução](docs/setup.md) para conhecer os
 | [Arquitetura](docs/architecture.md) | Camadas, dependências, escopos e sequência de interceptação. |
 | [Estratégia de testes](docs/test-strategy.md) | Cobertura, classificação, dados, isolamento e critérios de aprovação. |
 | [Experimentos](docs/experiments.md) | Condições, procedimentos, verificações, evidências e limitações. |
+| [Potenciais defeitos](docs/findings.md) | Achados, evidências, limitações e recomendações, incluindo RNL-001. |

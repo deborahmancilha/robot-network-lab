@@ -2,7 +2,7 @@
 
 ## Visão geral
 
-O Robot Network Lab separa intenção do cenário, composição de comportamentos, operações de interface e operações de rede. A implementação usa arquivos `.resource` e keywords nativas, sem bibliotecas Python customizadas. Os três cenários existentes são o limite atual da solução.
+O Robot Network Lab separa intenção do cenário, composição de comportamentos, operações de interface e operações de rede. A implementação usa arquivos `.resource` e keywords nativas, sem bibliotecas Python customizadas. A cobertura atual possui quatro cenários: smoke, baseline, coleção vazia simulada e Fault Injection HTTP 500 com remoção dos produtos anteriores.
 
 ```mermaid
 flowchart TD
@@ -54,9 +54,9 @@ O matcher do mock é a URL construída, interpretada pelo mecanismo de rotas da 
 
 As suítes de rede e o resource de steps declaram `Language: pt-BR`. Os prefixos nativos expressam precondições, ações e expectativas sem plugin BDD adicional. O smoke permanece procedural.
 
-O primeiro step aguarda os produtos e preenche o termo. O step de execução registra a promise, submete a busca pelo Page Object e aguarda a resposta, retornando-a ao cenário. Os steps de resultado compõem as verificações mantendo as expectativas explícitas nos argumentos. Status e configuração do mock reutilizam diretamente keywords da camada de rede.
+O primeiro step aguarda os produtos e preenche o termo. O step de execução registra a promise, submete a busca pelo Page Object e aguarda a resposta, retornando-a ao cenário. Os steps de resultado compõem as verificações mantendo as expectativas explícitas nos argumentos. Steps comportamentais de status e configuração do mock delegam às keywords da camada de rede, preservando argumentos e retornos explícitos.
 
-Os imports são relativos ao arquivo que os declara. Argumentos e retornos transportam promise, resposta e quantidades; as variáveis de execução são locais a cenários ou keywords. Não há `Set Global Variable` nem estado mutável compartilhado entre testes. O cenário de mocking recebe o ID da regra, mas não o utiliza para remoção manual no fluxo atual.
+Os imports são relativos ao arquivo que os declara. Argumentos e retornos transportam promise, resposta e quantidades; as variáveis de execução são locais a cenários ou keywords. Não há `Set Global Variable` nem estado mutável compartilhado entre testes. Os cenários de mocking e HTTP 500 recebem o ID da regra, mas não o utilizam para remoção manual no fluxo atual.
 
 Os padrões de `settings.resource` podem ser sobrescritos com `--variable`, cuja precedência é maior que a dos arquivos. O método `QUERY` permanece específico da camada de busca. A fixture pertence ao cenário e usa caminho baseado em `${CURDIR}`.
 
@@ -67,6 +67,8 @@ O Test Setup cria um Browser, um Context e uma Page novos por teste. O smoke abr
 O mock usa `times=1` e `on=Page`. Sua regra termina pelo consumo, fechamento da Page/Context ou remoção explícita suportada pela Browser. O cenário atual depende do consumo e do fechamento, sem adicionar remoção redundante. A duração da regra não deve ser confundida com o escopo de uma variável Robot ou com o encerramento automático de um teste.
 
 O isolamento dos recursos do navegador não torna o cenário de mocking independente da aplicação pública: carregamento inicial e demais requisições continuam reais.
+
+O Fault Injection HTTP 500 reutiliza o mesmo mecanismo de interceptação, com `internal_server_error.json` e status `500`. O step comportamental retorna o ID da regra sem duplicar a implementação de rede. Após a captura, o cenário valida status 500 e zero produtos renderizados; não lê `total` ou `data` da fixture de erro nem verifica mensagens ou recuperação. O step de quantidade delega a assertion ao Page Object.
 
 ## Fluxo da busca com mocking
 
@@ -104,6 +106,8 @@ sequenceDiagram
     T->>B: Teardown via resource comum: Close Browser
 ```
 
+O diagrama representa a coleção vazia com status 200. O cenário HTTP 500 mantém a mesma ordem de registro, clique e espera, substitui a fixture/status e verifica somente status e remoção de produtos.
+
 O clique não ocorre antes do registro da espera. Receber a resposta não garante renderização concluída: as verificações da interface são executadas separadamente, sem pausas fixas. O log permite expandir os steps até as keywords nativas.
 
 ## Decisões e limites
@@ -112,7 +116,9 @@ O clique não ocorre antes do registro da espera. Receber a resposta não garant
 - A separação entre preenchimento e clique preserva o controle temporal dos experimentos de rede.
 - Uma resposta local explícita evita acoplamento entre steps por estado global.
 - As expectativas dinâmicas do baseline e as fixas do mocking permanecem distintas.
-- Não existem abstração genérica de API, execução paralela, componentes de Fault Injection ou suporte operacional Linux validado.
+- Fault Injection HTTP 500 está implementado e validado. Error Recovery, latência e falhas de conexão permanecem planejados. Não existem abstração genérica de API ou execução paralela, e Linux não foi validado.
 - A organização permite novas operações de rede, mas sua implementação exige experimentos próprios.
 
 A ocorrência interna após o fechamento do Browser, seus limites e fontes oficiais estão no [setup](setup.md). Cobertura e critérios de aprovação estão na [estratégia](test-strategy.md).
+
+O potencial defeito de comunicação do erro está registrado em [RNL-001](findings.md#rnl-001). A sua observação exploratória não amplia as assertions do cenário oficial.

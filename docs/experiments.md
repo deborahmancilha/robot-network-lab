@@ -2,9 +2,9 @@
 
 Registros dos comportamentos implementados e dos procedimentos para reproduzi-los. A preparação está no [setup](setup.md), as responsabilidades na [arquitetura](architecture.md) e os critérios gerais na [estratégia de testes](test-strategy.md).
 
-## Referência de validação
+## Referência histórica da refatoração
 
-A execução conjunta final utilizou os padrões do projeto no Windows com PowerShell, Python 3.12.10, Robot Framework 7.5.1, Browser 21.1.1 e Chromium visível:
+A execução conjunta ao final da refatoração, anterior à inclusão do HTTP 500, utilizou os padrões do projeto no Windows com PowerShell, Python 3.12.10, Robot Framework 7.5.1, Browser 21.1.1 e Chromium visível:
 
 ```powershell
 python -m robot --outputdir results/refactor_stage_6 tests
@@ -20,6 +20,18 @@ $LASTEXITCODE
 | Artefatos | `output.xml`, `log.html`, `report.html` e `playwright-log.txt` em `results/refactor_stage_6`. |
 
 Os artefatos são locais, ignorados pelo Git e podem ser substituídos por nova execução no mesmo diretório. As tabelas registram a evidência observada, sem prometer disponibilidade contínua da aplicação pública.
+
+## Referência atual — quatro cenários
+
+A revisão do Fault Injection ampliou a cobertura oficial para quatro testes. Em **30/12/2026**, conforme os XMLs, o cenário de HTTP 500 passou individualmente e a suíte completa registrou **4 aprovados, 0 reprovados e 0 ignorados**, com código de saída `0` e todos os setups e teardowns aprovados.
+
+```powershell
+python -m robot --outputdir results/http500_review/individual tests/network/network_resilience.robot
+python -m robot --outputdir results/http500_review/combined tests
+$LASTEXITCODE
+```
+
+Os artefatos dessa revisão estão em `results/http500_review/individual` e `results/http500_review/combined`. Essa referência não substitui os registros históricos de três testes em `results/refactor_stage_6`. A classificação atual por tags está no [setup](setup.md).
 
 ## Smoke — funcionamento do ambiente web
 
@@ -168,6 +180,44 @@ O identificador e a linha pertencem à execução registrada e variam em novas e
 - Cobre somente coleção vazia e uma ocorrência interceptada na Page atual.
 - Não cobre erros HTTP, falhas de conexão, latência, recuperação, paginação ou múltiplas buscas.
 - Regras de rota não interceptam requisições respondidas por service worker; não foi adicionado bloqueio de service workers neste cenário.
+
+## Fault Injection — remoção de produtos após HTTP 500
+
+**Implementação:** [network_resilience.robot](../tests/network/network_resilience.robot). **Tags:** `network`, `mocking`, `resilience`, `external`.
+
+### Objetivo e precondições
+
+Verificar que os produtos anteriormente exibidos são removidos após uma resposta HTTP 500 simulada à busca por `hammer`. Requer o carregamento real da aplicação e pelo menos um produto inicialmente visível. Não comprova comunicação adequada do erro ou Error Recovery.
+
+### Comportamento e dados
+
+A [fixture internal_server_error.json](../fixtures/internal_server_error.json) contém `message` igual a `Simulated internal server error`. O mock é configurado com `status=500`, `times=1` e `on=Page`, retornando o ID da regra. O matcher de interceptação utiliza a URL; o de observação exige endpoint, método `QUERY` e payload JSON com `q=hammer`.
+
+A sequência permanece: aguardar produtos e preencher o termo → configurar mock → registrar promise → clicar → aguardar a resposta → validar status e quantidade renderizada. O teardown fecha o Browser e os recursos associados. O corpo de erro não é tratado como coleção com `total` ou `data`.
+
+### Procedimento e resultado esperado
+
+```powershell
+python -m robot --outputdir results/network_resilience tests/network/network_resilience.robot
+$LASTEXITCODE
+```
+
+Espera-se status HTTP `500`, zero elementos de produto renderizados, teste e teardown aprovados e código `0`. Esse resultado significa aprovação do comportamento verificado sob falha simulada, não aprovação da experiência completa de tratamento do erro.
+
+### Evidências da revisão
+
+- Execução individual: 1 aprovado, saída `0`; setup e teardown aprovados.
+- Execução conjunta atual: 4 aprovados, saída `0`; setups e teardowns aprovados.
+- `results/http500_review/individual/playwright-log.txt`, linhas 29 e 30: regra aplicada à requisição `QUERY` e captura de status `500`.
+- `results/http500_review/combined/playwright-log.txt`, linhas 156 e 157: as mesmas evidências na execução conjunta.
+
+Os números das linhas pertencem aos artefatos dessa revisão e podem mudar em novas execuções.
+
+### Observação exploratória e limites
+
+Durante a investigação visual, a página apresentou `Searched for: hammer`, `0 products found for 'hammer'` e `There are no products found.`, sem mensagem específica de erro identificada. Essa observação foi corroborada por captura da página e leitura exploratória do DOM, registradas em `results/http500_observe`. Não integra as assertions oficiais.
+
+O cenário oficial verifica somente status 500 e remoção dos produtos anteriores. Não verifica título, contador, mensagem de erro, controles habilitados, nova busca, restabelecimento do serviço ou recuperação. O possível problema de comunicação está registrado em [RNL-001](findings.md#rnl-001), sujeito aos requisitos do produto. Latência e falhas de conexão também permanecem planejadas.
 
 ## Limites comuns e referências
 

@@ -87,6 +87,7 @@ python -m robot --outputdir results/all tests
 python -m robot --outputdir results/smoke tests/smoke/browser_smoke.robot
 python -m robot --outputdir results/network_baseline tests/network/network_baseline.robot
 python -m robot --outputdir results/network_mocking tests/network/network_mocking.robot
+python -m robot --outputdir results/network_resilience tests/network/network_resilience.robot
 ```
 
 Consulte `$LASTEXITCODE` imediatamente após a execução pretendida. O resultado esperado é `0`, com todos os testes selecionados aprovados. O valor pertence ao último comando nativo e não é recuperável retroativamente pelo XML.
@@ -97,18 +98,20 @@ Consulte `$LASTEXITCODE` imediatamente após a execução pretendida. O resultad
 | --- | --- |
 | `smoke` | Browser Smoke. |
 | `integration` | Network Baseline. |
-| `mocking` | Network Mocking. |
-| `network` | Baseline e Mocking. |
-| `external` | Baseline e Mocking. |
+| `mocking` | Network Mocking e Network Resilience. |
+| `resilience` | Somente Network Resilience (HTTP 500 e remoção de produtos). |
+| `network` | Baseline, Mocking e Resilience. |
+| `external` | Baseline, Mocking e Resilience. |
 
 ```powershell
 python -m robot --include smoke --outputdir results/tags/smoke tests
 python -m robot --include integration --outputdir results/tags/integration tests
 python -m robot --include mocking --outputdir results/tags/mocking tests
 python -m robot --include network --outputdir results/tags/network tests
+python -m robot --include resilience --outputdir results/tags/resilience tests
 ```
 
-O smoke não acessa a aplicação pública. Os dois cenários de rede dependem dela, mesmo com mocking parcial. A responsabilidade das suítes está na [estratégia de testes](test-strategy.md).
+O smoke não acessa a aplicação pública. Os três cenários de rede dependem dela, mesmo com mocking parcial. A responsabilidade das suítes está na [estratégia de testes](test-strategy.md).
 
 ### Configuração pela CLI
 
@@ -141,7 +144,11 @@ A camada de rede remove barras finais da base e acrescenta `/products/search`. A
 
 Todos ficam sob o `--outputdir` escolhido. O `.gitignore` exclui `results/`, `.venv/`, caches e logs de execução; arquivos já versionados não são removidos por regras de ignore. Nova execução no mesmo destino pode substituir artefatos. Os registros locais não acompanham o clone.
 
-A referência final da refatoração está em `results/refactor_stage_6`, com três testes aprovados e código `0`. Os resultados e limites são descritos nos [experimentos](experiments.md). A seleção por tags e as execuções individuais foram verificadas na etapa anterior em `results/refactor_stage_5`. Não é necessário executar novamente toda essa matriz para usar o projeto.
+A referência histórica final da refatoração está em `results/refactor_stage_6`, com três testes aprovados e código `0`. Os resultados e limites são descritos nos [experimentos](experiments.md). A seleção por tags e as execuções individuais foram verificadas na etapa anterior em `results/refactor_stage_5`. Não é necessário executar novamente toda essa matriz para usar o projeto.
+
+A referência atual de quatro testes aprovados está em `results/http500_review/combined`, com código `0` e todos os setups e teardowns aprovados. O HTTP 500 passou também individualmente em `results/http500_review/individual`. A interceptação `QUERY` e a captura do status `500` foram confirmadas nos logs. A tag `resilience` foi conferida na implementação; não houve nova execução seletiva por tags nesta atualização documental.
+
+`results/` é reservado a artefatos. Probes exploratórios ficam em `sandbox/`, também ignorado pelo Git; os cenários oficiais ficam em `tests/`. Evidências locais da observação visual em `results/http500_observe` estão relacionadas ao [RNL-001](findings.md#rnl-001).
 
 ## Rotina por sessão
 
